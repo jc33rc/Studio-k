@@ -6132,6 +6132,8 @@ root.innerHTML=`
   <div class="st-head"><h2>Toma lista</h2></div>
   <dl class="st-sum" id="st-sum"></dl>
   <p class="st-fmt" id="st-done-warn" hidden></p>
+  <button class="st-second" id="st-redo">Repetir toma</button>
+  <p class="st-fmt" id="st-redo-warn" hidden></p>
   <button class="st-primary" id="st-dl-v">Descargar video</button>
   <button class="st-primary" id="st-dl-j">Descargar registro</button>
   <button class="st-second" id="st-share-v">Compartir video</button>
@@ -6759,7 +6761,26 @@ realGet('st-to-rec').addEventListener('click',async()=>{
   f.classList.toggle('bad',!G.fmt||!!G.fmt.warn);
   refreshRecBtn();
 });
+// Grabar recuerda lo ultimo elegido: tipo, rutina, dificultad, movimiento y largo.
+const REC_KEY='kf_estudio_rec';
+function recSave(){
+  try{localStorage.setItem(REC_KEY,JSON.stringify({kind:REC_KIND,rut:realGet('st-rut').value,diff:realGet('st-diff').value,
+    tmv:realGet('st-tmv').value,len:realGet('st-len').value,seq:customSeq}));}catch(e){}
+}
+function recRestore(){
+  let o=null;try{o=JSON.parse(localStorage.getItem(REC_KEY)||'null');}catch(e){}
+  if(!o)return;
+  const has=(id,v)=>v!=null&&[...realGet(id).options].some(x=>x.value===String(v));
+  if(['rut','lib','tut'].includes(o.kind)){REC_KIND=o.kind;fillLen();}
+  if(Array.isArray(o.seq))customSeq=o.seq.filter(k=>MOVES[k]);
+  if(has('st-rut',o.rut)){realGet('st-rut').value=o.rut;realGet('st-rut').dispatchEvent(new Event('change'));}
+  if(has('st-diff',o.diff))realGet('st-diff').value=o.diff;
+  if(has('st-tmv',o.tmv))realGet('st-tmv').value=o.tmv;
+  if(has('st-len',o.len))realGet('st-len').value=o.len;
+  paintKind();
+}
 realGet('st-rec-go').addEventListener('click',()=>{
+  recSave();
   if(REC_KIND==='tut'){
     const [mk,dom]=realGet('st-tmv').value.split('|'),title=moveTitle(mk)+' · '+sideWord(dom);
     enterGrabarTutorial({tutorial:true,mk,key:CLIP_NAME[mk]||mk.toLowerCase(),file:clipFile(mk,dom),title,idx:-1,id:'tutorial_'+mk,name:'Tutorial '+title,seq:[mk],level:'',diff:'easy',seconds:+realGet('st-len').value,dom});
@@ -6773,8 +6794,17 @@ realGet('st-rec-go').addEventListener('click',()=>{
   const r=custom?null:RUTINAS[+v];
   enterGrabar({custom,idx:custom?-1:+v,id:custom?'estudio_custom':r.id,name:custom?customSeq.map(k=>MOVES[k].label).join('-'):r.name,seq:custom?customSeq.slice():r.seq.slice(),level:custom?'Intermedio':r.level,diff:realGet('st-diff').value,seconds:+realGet('st-len').value});
 });
-realGet('st-dl-v').addEventListener('click',()=>download(G.blob,G.base+'.'+G.fmt.ext));
-realGet('st-share-v').addEventListener('click',()=>{if(G.blob)shareBlob(G.blob,G.base+'.'+G.fmt.ext);});
+realGet('st-dl-v').addEventListener('click',()=>{G.kept=true;download(G.blob,G.base+'.'+G.fmt.ext);});
+realGet('st-share-v').addEventListener('click',()=>{if(G.blob){G.kept=true;shareBlob(G.blob,G.base+'.'+G.fmt.ext);}});
+// Repetir toma: recarga el estudio (la sesion de la app queda limpia) y vuelve directo a Grabar con lo
+// mismo elegido; ahi se toca Empezar o se cambia el movimiento. El registro ya quedo guardado; el video
+// no: si no se descargo ni compartio, el primer toque avisa y el segundo repite.
+realGet('st-redo').addEventListener('click',()=>{
+  const w=realGet('st-redo-warn');
+  if(G.blob&&G.blob.size&&!G.kept&&w.hidden){w.textContent='No has descargado este video: si repites, se pierde. Toca otra vez para repetir igual.';w.hidden=false;w.classList.add('bad');return;}
+  try{sessionStorage.setItem('kf_estudio_again','1');}catch(e){}
+  location.reload();
+});
 realGet('st-dl-j').addEventListener('click',()=>download(new Blob([JSON.stringify(G.log)],{type:'application/json'}),G.base+'.json'));
 // Toma lista: el prompt de Higgsfield segun el encuadre (por defecto el elegido en Prompts), con el
 // mismo texto de la seccion Prompts. La toma es vertical igual: solo cambia el prompt y la imagen.
@@ -9260,12 +9290,16 @@ window.__estudio={snapHits,paintSnap,remuxFragmented,fixMp4,G,M,renderAt,buildEv
   XO,xoOpen,xoClose,VZ,vozPlan,splitBlocks,splitAuto,vozOpen,VOZ_LINES,backupImport,hitSounds,renderMix,encodeAudio,cutEnd,exportOne,detectQuad,homog,drawWarp,COR,corOpen,LIB,libRender,PL,plOpen,plSync,PX,shotPlan,personGeo,planosExport,encLoad,ENC,DB,coachCues,coachBuffers,floatArt,drawClosing,loadArt};
 prmSetup();
 setupRecForm();
+recRestore();
 // La app cierra su splash a los 2,3 s; despues de eso el estudio ya no compite por la pantalla.
 setTimeout(()=>{
   const ob=realGet('screen-onboarding');if(ob)ob.classList.remove('active');
   realGet('bottom-nav').style.display='none';
   ['st-to-rec','st-to-prm','st-to-enc','st-to-mon','st-to-pla','st-to-voz','st-to-lib'].forEach(id=>{realGet(id).disabled=false;});
   realGet('st-boot').textContent='';
+  // Viene de "Repetir toma": directo a Grabar con lo mismo elegido.
+  let again=false;try{again=sessionStorage.getItem('kf_estudio_again')==='1';sessionStorage.removeItem('kf_estudio_again');}catch(e){}
+  if(again)realGet('st-to-rec').click();
 },2450);
 })();
 </script>
