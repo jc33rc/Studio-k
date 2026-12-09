@@ -6707,12 +6707,12 @@ function setupRecForm(){
   fillLen();paintKind();
 }
 let REC_KIND='rut';
-// Largo de la toma: rutina 6, 8 o 10 s; tutorial 4, 6 u 8 s (4 s es el minimo de Genjutsu y alcanza
-// para 3 repeticiones).
+// Largo de la toma: rutina y Libre 4, 6, 8 o 10 s (por defecto 6); tutorial 4, 6 u 8 s. 4 s es el
+// minimo de Genjutsu, que cobra por segundo (pedido de JC: tambien 4 s en rutina y Libre).
 function fillLen(){
-  const tut=REC_KIND==='tut',opts=tut?[4,6,8]:[6,8,10];
+  const tut=REC_KIND==='tut',opts=tut?[4,6,8]:[4,6,8,10];
   realGet('st-len').innerHTML=opts.map(s=>'<option value="'+s+'">'+s+' s</option>').join('');
-  realGet('st-len').value=String(opts[0]);
+  realGet('st-len').value=String(tut?4:6);
 }
 const moveTitle=mk=>mk==='GUARD'?GUARD_MOVE.title:((TUTORIAL_MOVES.find(m=>m.mk===mk)||{}).title||mk);
 // Nombre de cada clip nuevo: uno por movimiento y por lado, sin compartir archivo.
@@ -6743,7 +6743,7 @@ function paintKind(){
   realGet('st-tclip').textContent='Archivo: '+clipFile(mk,dom);
   realGet('st-len-note').textContent=tut
     ?'Graba cuando te ve de cuerpo entero, después de un 3-2-1 con pitidos. En 4 s caben 3 repeticiones; en Montar se elige la mejor (mejor la del medio) y sale un loop de 1 a 2 s.'
-    :'La toma empieza en el 1 de la cuenta: 1 s con el óvalo y los puntos, 1 s de ¡YA! y luego '+(lib?'la pera':'la rutina')+'. Con 6 s quedan unos 4 s de golpes. Genjutsu pide entre 4 y 30 s.';
+    :'La toma empieza en el 1 de la cuenta: 1 s con el óvalo y los puntos, 1 s de ¡YA! y luego '+(lib?'la pera':'la rutina')+'. Con 4 s quedan unos 2 s de golpes; con 6 s, unos 4 s. Genjutsu pide entre 4 y 30 s y cobra por segundo.';
   const steps=tut?['Aléjate hasta que se vea el cuerpo entero, de la cabeza a los pies, con fondo despejado y buena luz.',
     'Cuando te detecta suena 3-2-1 y arranca la grabación (REC arriba).',
     guard?'Quédate en guardia ('+limbOf(mk,dom)+') con un rebote suave, sin golpear.':'Haz 3 repeticiones con '+(/^brazo/.test(limbOf(mk,dom))?'el ':'la ')+limbOf(mk,dom)+', a ritmo de enseñanza: desde la guardia, el golpe completo y de vuelta a la guardia, con una pausa corta.',
@@ -7129,7 +7129,7 @@ function setOffset(ms){
   M.offset=Math.round(Math.max(M.offMin,Math.min(M.offMax,ms)));
   paintOffset();buildEvents();resetReplay();renderAt(vid().currentTime);
 }
-// Se exporta lo mismo que se grabo (6, 8 o 10 s desde el 1). Las tomas sin ese dato lo sacan de la
+// Se exporta lo mismo que se grabo (4, 6, 8 o 10 s desde el 1). Las tomas sin ese dato lo sacan de la
 // duracion grabada, que es el largo elegido mas 0,3 s de margen.
 function cutLen(){
   const l=M.log;if(l&&l.seconds>0)return l.seconds;
