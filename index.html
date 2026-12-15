@@ -6502,6 +6502,11 @@ try{IS_PREMIUM=true;}catch(e){}
 // Desde la app v28, startSession abre antes el video de como poner el celular si el perfil no tiene entrenamientos.
 // El estudio no guarda el perfil (save esta apagado), asi que saldria en cada toma y en cada montaje: aqui nunca.
 try{ubicacionPendiente=function(){return false;};}catch(e){}
+// Idioma del estudio: lo elige Grabar y se guarda aparte (kf_estudio_lang), porque el perfil de la app no se
+// guarda aqui y quedaria fijo en el que tenia el navegador. Montar y Planos arrancan en este y lo pueden cambiar.
+const LANG_KEY='kf_estudio_lang';
+function studioLang(c){if(!LANGS[c])return;S.user.lang=c;applyLang();try{localStorage.setItem(LANG_KEY,c);}catch(e){}}
+try{const c=localStorage.getItem(LANG_KEY);if(c&&LANGS[c]&&c!==currentLang()){S.user.lang=c;applyLang();}}catch(e){}
 
 /* ========== INTERFAZ ========== */
 const root=document.createElement('div');root.id='st-root';
@@ -6536,6 +6541,7 @@ root.innerHTML=`
   </div>
   <label class="st-field">Largo de la toma<select id="st-len"></select></label>
   <p class="st-note" id="st-len-note"></p>
+  <label class="st-field">Idioma de la app<select id="st-rec-lang"></select></label>
   <p class="st-fmt" id="st-fmt">Formato: comprobando…</p>
   <ol class="st-steps" id="st-steps"></ol>
   <button class="st-primary" id="st-rec-go">Empezar</button>
@@ -7208,8 +7214,14 @@ function paintKind(){
 }
 function refreshRecBtn(){realGet('st-rec-go').disabled=!G.fmt||(REC_KIND==='rut'&&realGet('st-rut').value==='custom'&&!customSeq.length);}
 
+function fillRecLang(){
+  const sel=realGet('st-rec-lang'),cur=currentLang();
+  sel.innerHTML=Object.keys(LANGS).map(c=>'<option value="'+c+'">'+LANGS[c]+'</option>').join('');
+  sel.value=cur;
+}
+realGet('st-rec-lang').addEventListener('change',e=>studioLang(e.target.value));
 realGet('st-to-rec').addEventListener('click',async()=>{
-  show('rec');
+  show('rec');fillRecLang();
   G.fmt=await detectFormat();
   const f=realGet('st-fmt');
   f.textContent=G.fmt?'Formato: '+G.fmt.label+(G.fmt.warn?' (comprueba que Genjutsu lo acepte)':''):'Este navegador no puede grabar video.';
@@ -7235,7 +7247,7 @@ function recRestore(){
   paintKind();
 }
 realGet('st-rec-go').addEventListener('click',()=>{
-  recSave();
+  recSave();studioLang(realGet('st-rec-lang').value);
   if(REC_KIND==='tut'){
     const [mk,dom]=realGet('st-tmv').value.split('|'),title=moveTitle(mk)+' · '+sideWord(dom);
     enterGrabarTutorial({tutorial:true,mk,key:CLIP_NAME[mk]||mk.toLowerCase(),file:clipFile(mk,dom),title,idx:-1,id:'tutorial_'+mk,name:'Tutorial '+title,seq:[mk],level:'',diff:'easy',seconds:+realGet('st-len').value,dom});
